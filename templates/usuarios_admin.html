@@ -71,7 +71,7 @@
             <div class="table-header">
                 <h2>Directorio General</h2>
                 <div class="table-actions">
-                    <button type="button" id="btnExportUsers" class="btn-icon" style="color: white;" aria-label="Exportar usuarios a CSV/Excel" title="Exportar a CSV/Excel">
+                    <button type="button" id="btnExportUsers" data-export-url="{{ url_for('admin.exportar_usuarios_excel') }}" class="btn-icon" style="color: white;" aria-label="Exportar usuarios a Excel" title="Exportar a Excel">
                         <span class="material-symbols-outlined" aria-hidden="true">download</span>
                     </button>
                 </div>

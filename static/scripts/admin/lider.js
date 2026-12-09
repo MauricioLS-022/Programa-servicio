@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnExportExcel = document.querySelector('.footer-actions button:last-child');
 
     if (btnExportExcel) {
-        btnExportExcel.addEventListener('click', exportLeadersToCSV);
+        btnExportExcel.addEventListener('click', () => exportExcelWithFilters(btnExportExcel));
     }
 
     if (btnExportPdf) {
@@ -71,36 +71,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return data;
     }
 
-    function exportLeadersToCSV() {
-        const data = getTableData();
-        if (!data.length) {
-            alert('No hay registros de líderes para exportar.');
-            return;
-        }
-
-        let csv = '\uFEFF'; // UTF-8 BOM
-        csv += 'Nombre,Rol,Red,Casa de Paz,Teléfono\n';
-
-        data.forEach(item => {
-            const nombre = `"${item.nombre.replace(/"/g, '""')}"`;
-            const rol = `"${item.rol.replace(/"/g, '""')}"`;
-            const red = `"${item.red.replace(/"/g, '""')}"`;
-            const cdp = `"${item.cdp.replace(/"/g, '""')}"`;
-            const telefono = `"${item.telefono.replace(/"/g, '""')}"`;
-
-            csv += `${nombre},${rol},${red},${cdp},${telefono}\n`;
-        });
-
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const today = new Date().toISOString().split('T')[0];
-        a.href = url;
-        a.download = `directorio_lideres_${today}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+    function exportExcelWithFilters(button) {
+        const filterForm = document.querySelector('.filter-section');
+        if (!button.dataset.exportUrl || !filterForm) return;
+        const url = new URL(button.dataset.exportUrl, window.location.origin);
+        const params = new URLSearchParams(new FormData(filterForm));
+        params.delete('page');
+        url.search = params.toString();
+        window.location.assign(url.toString());
     }
 
     function exportLeadersToPDF() {

@@ -80,7 +80,6 @@
                 <span class="material-symbols-outlined">table_rows</span>
             </div>
         </div>
-
         <div class="table-responsive" role="region" aria-label="Directorio de liderazgo" tabindex="0">
             <table class="leader-table" aria-label="Directorio de líderes de Casas de Paz">
                 <thead>
@@ -206,7 +205,7 @@
         </div>
         <div class="footer-actions">
             <button class="btn-outline" aria-label="Exportar directorio de líderes a PDF"><span class="material-symbols-outlined" aria-hidden="true">download</span> Exportar PDF</button>
-            <button class="btn-outline" aria-label="Exportar directorio de líderes a Excel/CSV"><span class="material-symbols-outlined" aria-hidden="true">table_chart</span> Excel</button>
+            <button type="button" data-export-url="{{ url_for('supervisor.exportar_lideres_excel') if has_role('supervisor') else url_for('admin.exportar_lideres_excel') }}" class="btn-outline" aria-label="Exportar directorio de líderes a Excel"><span class="material-symbols-outlined" aria-hidden="true">table_chart</span> Excel</button>
         </div>
     </footer>
 </main>

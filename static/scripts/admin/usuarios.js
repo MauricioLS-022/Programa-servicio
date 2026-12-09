@@ -136,47 +136,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Exportación a CSV / Excel
     const btnExport = document.getElementById('btnExportUsers');
     if (btnExport) {
-        btnExport.addEventListener('click', exportUsersToCSV);
-    }
-
-    function exportUsersToCSV() {
-        const table = document.querySelector('.user-table');
-        if (!table) return;
-
-        const rows = table.querySelectorAll('tbody tr');
-        if (!rows.length || (rows.length === 1 && rows[0].querySelector('.empty-state'))) {
-            alert('No hay usuarios para exportar.');
-            return;
-        }
-
-        let csv = '\uFEFF'; // UTF-8 BOM para soporte de tildes y caracteres en Excel
-        csv += 'Usuario,Username,Rol,Estado\n';
-
-        rows.forEach(tr => {
-            if (tr.querySelector('.empty-state')) return;
-            const nameEl = tr.querySelector('.user-details strong');
-            const usernameEl = tr.querySelector('.text-muted');
-            const roleEl = tr.querySelector('.badge');
-            const statusEl = tr.querySelector('.status span:last-child');
-
-            const name = nameEl ? `"${nameEl.textContent.trim().replace(/"/g, '""')}"` : '""';
-            const username = usernameEl ? `"${usernameEl.textContent.trim().replace('@', '').replace(/"/g, '""')}"` : '""';
-            const role = roleEl ? `"${roleEl.textContent.trim().replace(/"/g, '""')}"` : '""';
-            const status = statusEl ? `"${statusEl.textContent.trim().replace(/"/g, '""')}"` : '""';
-
-            csv += `${name},${username},${role},${status}\n`;
+        btnExport.addEventListener('click', () => {
+            if (!btnExport.dataset.exportUrl || !filterForm) return;
+            const url = new URL(btnExport.dataset.exportUrl, window.location.origin);
+            const params = new URLSearchParams(new FormData(filterForm));
+            params.delete('page');
+            url.search = params.toString();
+            window.location.assign(url.toString());
         });
-
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const today = new Date().toISOString().split('T')[0];
-        a.href = url;
-        a.download = `directorio_usuarios_${today}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
     }
 });
 

@@ -354,7 +354,7 @@
             <button class="btn-outline" aria-label="Exportar reportes de actividad a PDF">
                 <span class="material-symbols-outlined" aria-hidden="true">download</span> Exportar PDF
             </button>
-            <button class="btn-outline" aria-label="Exportar reportes de actividad a Excel/CSV">
+            <button type="button" id="btnExportReports" data-export-url="{{ url_for('supervisor.exportar_reportes_excel') if has_role('supervisor') else url_for('admin.exportar_reportes_excel') }}" class="btn-outline" aria-label="Exportar reportes de actividad a Excel">
                 <span class="material-symbols-outlined" aria-hidden="true">table_chart</span> Excel
             </button>
         </div>

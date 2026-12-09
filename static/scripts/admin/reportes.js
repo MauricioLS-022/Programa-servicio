@@ -314,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnExportExcel = document.querySelector('.footer-actions button:last-child');
 
     if (btnExportExcel) {
-        btnExportExcel.addEventListener('click', exportReportsToCSV);
+        btnExportExcel.addEventListener('click', () => exportExcelWithFilters(btnExportExcel));
     }
 
     if (btnExportPdf) {
@@ -352,37 +352,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return data;
     }
 
-    function exportReportsToCSV() {
-        const data = getReportsData();
-        if (!data.length) {
-            alert('No hay reportes para exportar.');
-            return;
-        }
-
-        let csv = '\uFEFF'; // UTF-8 BOM
-        csv += 'Fecha,Líder,Casa de Paz,Asistencia,Ofrendas ($ USD),Ofrendas (Bs)\n';
-
-        data.forEach(item => {
-            const fecha = `"${item.fecha.replace(/"/g, '""')}"`;
-            const lider = `"${item.lider.replace(/"/g, '""')}"`;
-            const cdp = `"${item.cdp.replace(/"/g, '""')}"`;
-            const asis = `"${item.asistencia.replace(/"/g, '""')}"`;
-            const ofrUsd = `"${item.ofrendas_usd.replace(/"/g, '""')}"`;
-            const ofrBs = `"${item.ofrendas_bs.replace(/"/g, '""')}"`;
-
-            csv += `${fecha},${lider},${cdp},${asis},${ofrUsd},${ofrBs}\n`;
-        });
-
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const today = new Date().toISOString().split('T')[0];
-        a.href = url;
-        a.download = `reportes_actividad_${today}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+    function exportExcelWithFilters(button) {
+        const filterForm = document.querySelector('.filter-section');
+        if (!button.dataset.exportUrl || !filterForm) return;
+        const url = new URL(button.dataset.exportUrl, window.location.origin);
+        const params = new URLSearchParams(new FormData(filterForm));
+        params.delete('page');
+        url.search = params.toString();
+        window.location.assign(url.toString());
     }
 
     function exportReportsToPDF() {
