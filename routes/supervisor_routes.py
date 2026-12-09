@@ -1,12 +1,14 @@
 """
 Rutas del supervisor: /supervisor/...
 """
-from flask import Blueprint, render_template, request, session, redirect, url_for, flash
+from datetime import date
+from flask import Blueprint, render_template, request, session, redirect, url_for, flash, send_file, abort
 from utils.auth import login_required, role_required
 from services.dashboard_service import get_dashboard_context, get_estructura_context, get_supervisor_red_id
 from services.leader_service import get_lideres_context
 from services.report_service import get_reportes_context
 from database import get_db_connection
+from utils.excel_export import create_excel_file
 
 supervisor_bp = Blueprint('supervisor', __name__, url_prefix='/supervisor')
 
@@ -77,6 +79,47 @@ def reportes():
     return render_template('reportes_admin.html', usuario=usuario, **context)
 
 
+@supervisor_bp.route('/reportes/exportar-excel')
+@login_required
+@role_required("supervisor")
+def exportar_reportes_excel():
+    usuario_id = session.get("usuario_id")
+    red_id = get_supervisor_red_id(usuario_id)
+    if red_id is None:
+        abort(403)
+    search = request.args.get('q', '').strip()
+    cdp_id = request.args.get('cdp_id', '').strip()
+    fecha_desde = request.args.get('fecha_desde', '').strip()
+    fecha_hasta = request.args.get('fecha_hasta', '').strip()
+    context = get_reportes_context(
+        search=search, cdp_id=cdp_id,
+        fecha_desde=fecha_desde, fecha_hasta=fecha_hasta,
+        page=1, per_page=None, supervisor_red_id=red_id,
+    )
+    rows = [
+        [
+            reporte['fecha_formateada'],
+            reporte['lider_nombre'],
+            reporte['cdp_nombre'],
+            reporte['asistencia'],
+            reporte['ofrendas_usd'],
+            reporte['ofrendas_bs'],
+        ]
+        for reporte in context['reportes']
+    ]
+    return send_file(
+        create_excel_file(
+            ['Fecha', 'Líder', 'Casa de Paz', 'Asistencia', 'Ofrendas (USD)', 'Ofrendas (Bs)'],
+            rows,
+            'Reportes',
+            'ReportesTable',
+        ),
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name=f"reportes_actividad_{date.today().isoformat()}.xlsx",
+    )
+
+
 @supervisor_bp.route('/lider')
 @login_required
 @role_required("supervisor")
@@ -91,6 +134,45 @@ def lider():
     red_id = get_supervisor_red_id(usuario_id)
     context = get_lideres_context(search, rol, '', cdp_id, page, supervisor_red_id=red_id)
     return render_template('lider_admin.html', usuario=usuario, **context)
+
+
+@supervisor_bp.route('/lider/exportar-excel')
+@login_required
+@role_required("supervisor")
+def exportar_lideres_excel():
+    usuario_id = session.get("usuario_id")
+    red_id = get_supervisor_red_id(usuario_id)
+    if red_id is None:
+        abort(403)
+    search = request.args.get('q', '').strip()
+    rol = request.args.get('rol', '').strip()
+    cdp_id = request.args.get('cdp_id', '').strip()
+    context = get_lideres_context(
+        search, rol, '', cdp_id, page=1, per_page=None,
+        supervisor_red_id=red_id,
+    )
+    roles = {'Lider': 'Líder Principal', 'Sublider': 'Sublíder'}
+    rows = [
+        [
+            f"{lider.get('nombre') or ''} {lider.get('apellido') or ''}".strip(),
+            roles.get(lider.get('rol'), lider.get('rol') or ''),
+            lider.get('red_nombre') or 'Sin asignar',
+            lider.get('cdp_nombre') or 'Sin asignar',
+            lider.get('telefono') or 'Sin teléfono',
+        ]
+        for lider in context['lideres']
+    ]
+    return send_file(
+        create_excel_file(
+            ['Nombre', 'Rol', 'Red', 'Casa de Paz', 'Teléfono'],
+            rows,
+            'Líderes',
+            'LideresTable',
+        ),
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name=f"directorio_lideres_{date.today().isoformat()}.xlsx",
+    )
 
 
 @supervisor_bp.route('/casa_de_paz/<id>')

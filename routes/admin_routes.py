@@ -1,7 +1,8 @@
 """
 Rutas del administrador: /admin/...
 """
-from flask import Blueprint, render_template, request, session, redirect, url_for, flash
+from datetime import date
+from flask import Blueprint, render_template, request, session, redirect, url_for, flash, send_file
 from database import get_db_connection
 from db_queries import get_todas_las_redes, obtener_cdp_admin
 from utils.auth import login_required, role_required, safe_redirect
@@ -40,6 +41,7 @@ from services.cdp_service import (
 )
 
 from services.report_service import get_reportes_context
+from utils.excel_export import create_excel_file
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -96,6 +98,36 @@ def usuario():
     page = max(request.args.get('page', 1, type=int), 1)
     context = get_usuarios_context(search=search, rol=rol, page=page)
     return render_template('usuarios_admin.html', **context)
+
+
+@admin_bp.route('/usuario/exportar-excel')
+@login_required
+@role_required("admin")
+def exportar_usuarios_excel():
+    search = request.args.get('q', '').strip()
+    rol = request.args.get('rol', '').strip().lower()
+    context = get_usuarios_context(search=search, rol=rol, page=1, per_page=None)
+    roles = {'admin': 'Admin', 'supervisor': 'Supervisor', 'lider_cdp': 'Líder', 'cdp': 'Líder'}
+    rows = [
+        [
+            f"{usuario.get('nombre') or ''} {usuario.get('apellido') or ''}".strip(),
+            usuario.get('username') or '',
+            roles.get(usuario.get('rol'), str(usuario.get('rol') or '').title()),
+            'Activo' if usuario.get('is_active') else 'Inactivo',
+        ]
+        for usuario in context['usuarios']
+    ]
+    return send_file(
+        create_excel_file(
+            ['Usuario', 'Username', 'Rol', 'Estado'],
+            rows,
+            'Usuarios',
+            'UsuariosTable',
+        ),
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name=f"directorio_usuarios_{date.today().isoformat()}.xlsx",
+    )
 
 
 @admin_bp.route('/usuario/crear', methods=['GET', 'POST'])
@@ -195,6 +227,44 @@ def reportes():
     return render_template('reportes_admin.html', **context)
 
 
+@admin_bp.route('/reportes/exportar-excel')
+@login_required
+@role_required("admin")
+def exportar_reportes_excel():
+    search = request.args.get('q', '').strip()
+    red_id = request.args.get('red_id', '').strip()
+    cdp_id = request.args.get('cdp_id', '').strip()
+    fecha_desde = request.args.get('fecha_desde', '').strip()
+    fecha_hasta = request.args.get('fecha_hasta', '').strip()
+    context = get_reportes_context(
+        search=search, red_id=red_id, cdp_id=cdp_id,
+        fecha_desde=fecha_desde, fecha_hasta=fecha_hasta,
+        page=1, per_page=None,
+    )
+    rows = [
+        [
+            reporte['fecha_formateada'],
+            reporte['lider_nombre'],
+            reporte['cdp_nombre'],
+            reporte['asistencia'],
+            reporte['ofrendas_usd'],
+            reporte['ofrendas_bs'],
+        ]
+        for reporte in context['reportes']
+    ]
+    return send_file(
+        create_excel_file(
+            ['Fecha', 'Líder', 'Casa de Paz', 'Asistencia', 'Ofrendas (USD)', 'Ofrendas (Bs)'],
+            rows,
+            'Reportes',
+            'ReportesTable',
+        ),
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name=f"reportes_actividad_{date.today().isoformat()}.xlsx",
+    )
+
+
 @admin_bp.route('/reporte/<reporte_id>/editar', methods=['POST'])
 @login_required
 @role_required("admin")
@@ -222,6 +292,41 @@ def lider():
     page = max(request.args.get('page', 1, type=int), 1)
     context = get_lideres_context(search, rol, red_id, cdp_id, page)
     return render_template('lider_admin.html', **context)
+
+
+@admin_bp.route('/lider/exportar-excel')
+@login_required
+@role_required("admin")
+def exportar_lideres_excel():
+    search = request.args.get('q', '').strip()
+    rol = request.args.get('rol', '').strip()
+    red_id = request.args.get('red_id', '').strip()
+    cdp_id = request.args.get('cdp_id', '').strip()
+    context = get_lideres_context(
+        search, rol, red_id, cdp_id, page=1, per_page=None
+    )
+    roles = {'Lider': 'Líder Principal', 'Sublider': 'Sublíder'}
+    rows = [
+        [
+            f"{lider.get('nombre') or ''} {lider.get('apellido') or ''}".strip(),
+            roles.get(lider.get('rol'), lider.get('rol') or ''),
+            lider.get('red_nombre') or 'Sin asignar',
+            lider.get('cdp_nombre') or 'Sin asignar',
+            lider.get('telefono') or 'Sin teléfono',
+        ]
+        for lider in context['lideres']
+    ]
+    return send_file(
+        create_excel_file(
+            ['Nombre', 'Rol', 'Red', 'Casa de Paz', 'Teléfono'],
+            rows,
+            'Líderes',
+            'LideresTable',
+        ),
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name=f"directorio_lideres_{date.today().isoformat()}.xlsx",
+    )
 
 
 @admin_bp.route('/lider/crear', methods=['GET', 'POST'])
