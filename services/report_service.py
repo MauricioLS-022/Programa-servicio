@@ -41,8 +41,9 @@ def get_reportes_context(search='', red_id='', cdp_id='', fecha_desde='', fecha_
         total = len(reportes)
         redes = get_redes_demo()
         casas = get_casas_demo()
-        start = (page - 1) * per_page
-        reportes = reportes[start:start + per_page]
+        if per_page is not None:
+            start = (page - 1) * per_page
+            reportes = reportes[start:start + per_page]
     else:
         reportes, total, redes, casas = [], 0, [], []
 
@@ -50,7 +51,7 @@ def get_reportes_context(search='', red_id='', cdp_id='', fecha_desde='', fecha_
         redes = [red for red in redes if str(red['id']) == str(supervisor_red_id)]
         casas = [casa for casa in casas if str(casa.get('red_id', '')) == str(supervisor_red_id)]
 
-    pages = max((total + per_page - 1) // per_page, 1)
+    pages = max((total + per_page - 1) // per_page, 1) if per_page is not None else 1
     return {
         'reportes': reportes,
         'total_reportes': total,

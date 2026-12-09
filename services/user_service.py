@@ -45,12 +45,13 @@ def get_usuarios_context(search='', rol='', page=1, per_page=5):
             usuarios = [usuario for usuario in usuarios if usuario['rol'] == rol]
         total = len(usuarios)
         total_activos = sum(usuario['is_active'] for usuario in usuarios)
-        start = (page - 1) * per_page
-        usuarios = usuarios[start:start + per_page]
+        if per_page is not None:
+            start = (page - 1) * per_page
+            usuarios = usuarios[start:start + per_page]
     else:
         usuarios, total, total_activos = [], 0, 0
 
-    pages = max((total + per_page - 1) // per_page, 1)
+    pages = max((total + per_page - 1) // per_page, 1) if per_page is not None else 1
     return {
         'usuarios': usuarios,
         'total_usuarios': total,

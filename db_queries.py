@@ -77,7 +77,7 @@ def formatear_horario_cdp(hr_val, fecha_val) -> str:
 
 def get_usuarios(conn, search='', rol='', page=1, per_page=5):
     """Obtiene usuarios paginados para el directorio administrativo."""
-    offset = (page - 1) * per_page
+    offset = (page - 1) * per_page if per_page is not None else 0
     filters = []
     params = []
 
@@ -94,6 +94,8 @@ def get_usuarios(conn, search='', rol='', page=1, per_page=5):
     cur.execute(f"SELECT COUNT(*) AS total FROM usuario u {where_clause}", params)
     total = int(cur.fetchone()['total'])
 
+    pagination_clause = "LIMIT %s OFFSET %s" if per_page is not None else ""
+    pagination_params = [per_page, offset] if per_page is not None else []
     cur.execute(f"""
         SELECT u.id, u.username, u.nombre, u.apellido, u.tipo_usuario AS rol, u.is_active,
                (SELECT r.nombre FROM red r WHERE r.supervisor_id = u.id LIMIT 1) AS red_nombre,
@@ -101,8 +103,8 @@ def get_usuarios(conn, search='', rol='', page=1, per_page=5):
         FROM usuario u
         {where_clause}
         ORDER BY u.nombre IS NULL, u.nombre, u.apellido IS NULL, u.apellido, u.username
-        LIMIT %s OFFSET %s
-    """, [*params, per_page, offset])
+        {pagination_clause}
+    """, [*params, *pagination_params])
     usuarios = cur.fetchall() or []
 
     cur.execute("SELECT COUNT(*) AS total FROM usuario WHERE is_active = 1")
@@ -113,7 +115,7 @@ def get_usuarios(conn, search='', rol='', page=1, per_page=5):
 
 def get_lideres(conn, search='', rol='', red_id='', cdp_id='', supervisor_red_id=None, page=1, per_page=10):
     """Obtiene líderes paginados junto con las opciones de sus filtros."""
-    offset = (page - 1) * per_page
+    offset = (page - 1) * per_page if per_page is not None else 0
     filters = []
     params = []
 
@@ -144,6 +146,8 @@ def get_lideres(conn, search='', rol='', red_id='', cdp_id='', supervisor_red_id
     """, params)
     total = int(cur.fetchone()['total'])
 
+    pagination_clause = "LIMIT %s OFFSET %s" if per_page is not None else ""
+    pagination_params = [per_page, offset] if per_page is not None else []
     cur.execute(f"""
         SELECT l.id, l.nombre, l.apellido, l.rol, l.telefono, l.is_active,
                c.id AS cdp_id, c.codigo AS cdp_nombre, c.is_active AS cdp_is_active,
@@ -153,8 +157,8 @@ def get_lideres(conn, search='', rol='', red_id='', cdp_id='', supervisor_red_id
         LEFT JOIN red r ON r.id = c.red_id
         {where_clause}
         ORDER BY l.nombre, l.apellido
-        LIMIT %s OFFSET %s
-    """, [*params, per_page, offset])
+        {pagination_clause}
+    """, [*params, *pagination_params])
     lideres = cur.fetchall() or []
 
     cur.execute("SELECT id, nombre FROM red ORDER BY nombre")
@@ -1186,7 +1190,7 @@ def get_metricas_cdp(conn, cdp_id, periodo='semana'):
 
 def get_reportes(conn, search='', red_id='', cdp_id='', fecha_desde='', fecha_hasta='', supervisor_red_id=None, page=1, per_page=10):
     """Obtiene reportes paginados con filtros de búsqueda, red, casa y rango de fechas."""
-    offset = (page - 1) * per_page
+    offset = (page - 1) * per_page if per_page is not None else 0
     filters = []
     params = []
 
@@ -1222,6 +1226,8 @@ def get_reportes(conn, search='', red_id='', cdp_id='', fecha_desde='', fecha_ha
     """, params)
     total = int(cur.fetchone()['total'])
 
+    pagination_clause = "LIMIT %s OFFSET %s" if per_page is not None else ""
+    pagination_params = [per_page, offset] if per_page is not None else []
     cur.execute(f"""
         SELECT
             rep.id,
@@ -1255,8 +1261,8 @@ def get_reportes(conn, search='', red_id='', cdp_id='', fecha_desde='', fecha_ha
         LEFT JOIN lider l ON l.id = rep.enviado_por_lider_id
         {where_clause}
         ORDER BY rep.fecha DESC, rep.id DESC
-        LIMIT %s OFFSET %s
-    """, [*params, per_page, offset])
+        {pagination_clause}
+    """, [*params, *pagination_params])
     reportes_raw = cur.fetchall() or []
 
     meses_abr = {1: 'Ene', 2: 'Feb', 3: 'Mar', 4: 'Abr', 5: 'May', 6: 'Jun', 7: 'Jul', 8: 'Ago', 9: 'Sep', 10: 'Oct', 11: 'Nov', 12: 'Dic'}

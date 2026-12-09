@@ -64,8 +64,9 @@ def get_lideres_context(search='', rol='', red_id='', cdp_id='', page=1, per_pag
         total = len(lideres)
         redes = get_redes_demo()
         casas = get_casas_demo()
-        start = (page - 1) * per_page
-        lideres = lideres[start:start + per_page]
+        if per_page is not None:
+            start = (page - 1) * per_page
+            lideres = lideres[start:start + per_page]
     else:
         lideres, total, redes, casas = [], 0, [], []
 
@@ -73,7 +74,7 @@ def get_lideres_context(search='', rol='', red_id='', cdp_id='', page=1, per_pag
         redes = [red for red in redes if str(red['id']) == str(supervisor_red_id)]
         casas = [casa for casa in casas if str(casa['red_id']) == str(supervisor_red_id)]
 
-    pages = max((total + per_page - 1) // per_page, 1)
+    pages = max((total + per_page - 1) // per_page, 1) if per_page is not None else 1
     return {
         'lideres': lideres,
         'total_lideres': total,
