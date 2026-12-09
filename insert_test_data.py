@@ -260,11 +260,11 @@ def poblar_datos():
             ))
             reportes_creados += 1
 
-            # Insertar para CDP 2 (Líder 3)
+            # Insertar para CDP 4 de Red Central (Líder 6)
             if semana_idx < 6:
-                tema_2 = temas[(semana_idx + 2) % len(temas)]
-                usd_2 = round(15.0 + (semana_idx * 4.0), 2)
-                bs_2 = round(210.0 + (semana_idx * 40.0), 2)
+                tema_4 = temas[(semana_idx + 2) % len(temas)]
+                usd_4 = round(15.0 + (semana_idx * 4.0), 2)
+                bs_4 = round(210.0 + (semana_idx * 40.0), 2)
                 cur.execute("""
                     INSERT INTO reporte (
                         id, nro_niños, nro_regulares, nro_visitas, nro_comprometidos,
@@ -285,12 +285,12 @@ def poblar_datos():
                     fecha_reporte,
                     '18:30:00',
                     '20:00:00',
-                    f'{tema_2} (Grupo Sur)',
-                    'Buena participación de los asistentes.',
-                    usd_2,
-                    bs_2,
-                    2,
-                    3
+                    f'{tema_4} (Red Central)',
+                    'Buena participación de los asistentes en Red Central.',
+                    usd_4,
+                    bs_4,
+                    4,
+                    6
                 ))
                 reportes_creados += 1
 
