@@ -296,8 +296,8 @@ class TestCdpCrudService(unittest.TestCase):
         self.assertEqual(accion, 'bloqueada')
         self.assertIn('líder(es) asignado(s)', mensaje)
 
-    def test_eliminar_cdp_pausada_por_reportes_historicos(self):
-        """Pone en pausa (is_active = 0) si tiene historial de reportes."""
+    def test_eliminar_cdp_bloqueada_por_reportes_historicos(self):
+        """Bloquea la eliminación si la Casa de Paz tiene historial de reportes."""
         mock_cursor = MagicMock()
         mock_cursor.fetchone.side_effect = [
             {'usuario_id': 'uid-1', 'codigo': 'CDP-01'},  # CDP info
@@ -306,9 +306,10 @@ class TestCdpCrudService(unittest.TestCase):
         ]
 
         exito, accion, mensaje = db_queries.eliminar_pausar_cdp(mock_cursor, 1)
-        self.assertTrue(exito)
-        self.assertEqual(accion, 'pausada')
-        self.assertIn('pausada y su acceso desactivado', mensaje)
+        self.assertFalse(exito)
+        self.assertEqual(accion, 'bloqueada')
+        self.assertIn('12 reportes históricos', mensaje)
+        self.assertEqual(mock_cursor.execute.call_count, 3)
 
     def test_eliminar_cdp_eliminacion_limpia(self):
         """Elimina físicamente si no tiene reportes ni líderes asignados."""
@@ -384,15 +385,25 @@ class TestCdpAdminRoutes(unittest.TestCase):
             'red_id': 1,
             'username': 'juan_cdp',
             'usuario_nombre': 'Juan',
-            'usuario_apellido': 'Pérez'
+            'usuario_apellido': 'Pérez',
+            'total_reportes': 0
         }
 
         resp = self.client.get('/admin/casa_de_paz/1/editar')
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b'SUR-001', resp.data)
         self.assertIn(b'juan_cdp', resp.data)
+        self.assertIn(b'deleteCdpModal', resp.data)
+        self.assertNotIn(b'deleteCdpBlockedModal', resp.data)
         # Verificar que el breadcrumb enlaza a los detalles de esa Casa de Paz específica
         self.assertIn(b'/admin/casa_de_paz/1', resp.data)
+
+        mock_obtener_cdp.return_value['total_reportes'] = 12
+        resp = self.client.get('/admin/casa_de_paz/1/editar')
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b'deleteCdpBlockedModal', resp.data)
+        self.assertNotIn(b'deleteCdpModal', resp.data)
+        self.assertIn(b'12</strong> reportes hist\xc3\xb3ricos', resp.data)
 
     @patch('routes.admin_routes.actualizar_cdp_servicio', return_value=(True, "Actualizado"))
     @patch('routes.admin_routes.obtener_cdp_admin', return_value={'id': 1, 'codigo': 'SUR-001'})

@@ -207,18 +207,60 @@
       <a href="{{ url_for('admin.casa_de_paz', id=recurso_id) if is_edit and recurso_id else url_for('admin.estructura') }}" class="btn-cancel">Cancelar</a>
     </div>
     {% if is_edit %}
-    <button type="button" class="btn-delete-text" onclick="if(confirm('¿Deseas dar de baja esta Casa de Paz? Si tiene reportes históricos será pausada para proteger las estadísticas.')) { document.getElementById('formEliminarCdp').submit(); }">
+    <button type="button" class="btn-delete-text" onclick="openDeleteCdpModal()">
         <span class="material-symbols-outlined">delete_outline</span>
-        Eliminar / Pausar Casa
+        Eliminar Casa
     </button>
     {% endif %}
   </div>
 </form>
 
 {% if is_edit %}
+{% set total_reportes = cdp.total_reportes|default(0)|int %}
 <form id="formEliminarCdp" action="{{ url_for('admin.casa_de_paz_eliminar', id=recurso_id) }}" method="POST" class="hidden-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 </form>
+
+{% if total_reportes > 0 %}
+<div id="deleteCdpBlockedModal" class="modal-overlay cdp-delete-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="deleteCdpBlockedTitle" aria-hidden="true">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span class="material-symbols-outlined modal-icon modal-icon-blocked" aria-hidden="true">block</span>
+            <h3 id="deleteCdpBlockedTitle">No es posible eliminar la Casa de Paz</h3>
+        </div>
+        <p class="modal-text">
+            La Casa de Paz <strong>{{ cdp.codigo }}</strong> tiene <strong>{{ total_reportes }}</strong> {{ 'reporte histórico' if total_reportes == 1 else 'reportes históricos' }}. No se puede eliminar para proteger sus estadísticas.
+        </p>
+        <p class="modal-text">
+            Si deseas detener sus actividades sin perder el historial, puedes ponerla en pausa desde el selector de estado del formulario.
+        </p>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeDeleteCdpModal()">Entendido</button>
+        </div>
+    </div>
+</div>
+{% else %}
+<div id="deleteCdpModal" class="modal-overlay cdp-delete-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="deleteCdpModalTitle" aria-hidden="true">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span class="material-symbols-outlined modal-icon" aria-hidden="true">warning</span>
+            <h3 id="deleteCdpModalTitle">Confirmar eliminación</h3>
+        </div>
+        <p class="modal-text">
+            ¿Estás seguro de que deseas eliminar la Casa de Paz <strong>{{ cdp.codigo }}</strong>? Esta acción también eliminará permanentemente su cuenta de acceso.
+        </p>
+        <p class="modal-text-bold">Escribe <span class="highlight">ELIMINAR</span> para confirmar:</p>
+        <input type="text" id="deleteCdpInput" class="modal-input" placeholder="ELIMINAR" autocomplete="off" aria-label="Escribe ELIMINAR para confirmar la baja de la Casa de Paz">
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeDeleteCdpModal()">Cancelar</button>
+            <button type="button" class="btn-confirm-delete" id="btnConfirmDeleteCdp" disabled>
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                Eliminar Casa
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endif %}
 
 {% endblock %}

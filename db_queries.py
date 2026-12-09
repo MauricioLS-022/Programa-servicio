@@ -2006,7 +2006,9 @@ def obtener_cdp_admin(cursor: Cursor, cdp_id: int):
     Obtiene los datos completos de una CDP incluyendo los datos del usuario asignado.
     """
     query = """
-        SELECT c.*, u.username, u.nombre AS usuario_nombre, u.apellido AS usuario_apellido, r.nombre as red_nombre
+        SELECT c.*,
+               (SELECT COUNT(*) FROM reporte rep WHERE rep.cdp_id = c.id) AS total_reportes,
+               u.username, u.nombre AS usuario_nombre, u.apellido AS usuario_apellido, r.nombre as red_nombre
         FROM cdp c
         LEFT JOIN usuario u ON c.usuario_id = u.id
         LEFT JOIN red r ON c.red_id = r.id
@@ -2040,10 +2042,10 @@ def eliminar_pausar_cdp(cursor: Cursor, cdp_id: int) -> tuple[bool, str, str]:
     """
     Gestiona la baja de una Casa de Paz preservando la integridad:
     - Validación 1: Si tiene líderes asignados, BLOQUEA la acción exigiendo su reasignación previa.
-    - Validación 2: Si tiene reportes históricos, realiza soft delete (is_active = 0) en CDP y usuario.
+    - Validación 2: Si tiene reportes históricos, BLOQUEA la eliminación para proteger el historial.
     - Si NO tiene reportes ni líderes: Realiza eliminación física completa (CDP y usuario de acceso).
     
-    Retorna: (éxito: bool, acción: 'bloqueada' | 'pausada' | 'eliminada' | 'error', mensaje: str)
+    Retorna: (éxito: bool, acción: 'bloqueada' | 'eliminada' | 'error', mensaje: str)
     """
     # 1. Obtener usuario_id asociado a la CDP
     cursor.execute("SELECT usuario_id, codigo FROM cdp WHERE id = %s", (cdp_id,))
@@ -2072,16 +2074,14 @@ def eliminar_pausar_cdp(cursor: Cursor, cdp_id: int) -> tuple[bool, str, str]:
     total_reportes = cursor.fetchone()['total']
 
     if total_reportes > 0:
-        # --- CASO A: TIENE HISTORIAL -> DESACTIVACIÓN LÓGICA ---
-        cursor.execute('UPDATE cdp SET is_active = 0 WHERE id = %s', (cdp_id,))
-
-        if usuario_id:
-            cursor.execute("UPDATE usuario SET is_active = 0 WHERE id = %s", (usuario_id,))
-
-        return True, 'pausada', f"La Casa de Paz '{codigo_cdp}' tiene {total_reportes} reportes históricos. Ha sido pausada y su acceso desactivado para proteger las estadísticas."
+        return (
+            False,
+            'bloqueada',
+            f"No se puede eliminar la Casa de Paz '{codigo_cdp}' porque tiene {total_reportes} reportes históricos. "
+            "Puedes ponerla en pausa desde el control de estado para conservar su historial."
+        )
 
     else:
-        # --- CASO B: NO TIENE HISTORIAL -> ELIMINACIÓN FÍSICA LIMPIA ---
         # 1. Eliminar la CDP
         cursor.execute('DELETE FROM cdp WHERE id = %s', (cdp_id,)) 
         # 2. Eliminar el usuario de acceso para liberar el username
