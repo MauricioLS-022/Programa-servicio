@@ -219,6 +219,8 @@ graph TD
 - [ ] **Generación de Reportes PDF/Excel Consolidados**:
   - Exportación de reportes filtrados a PDF con resumen de asistencia y ofrendas.
   - Exportación de listados de Casas de Paz a Excel (`.xlsx` o `.csv`).
+- [x] **Documentación del Proyecto**:
+  - `README.md` depurado (sin emojis) y actualizado con la guía de despliegue en Railway y las variables de entorno requeridas.
 - [ ] **Búsqueda Instantánea Client-Side (Live Search)**:
   - Extender el buscador instantáneo en vivo sin recargar página (como en Estructura) a las tablas de Usuarios y Líderes.
 - [ ] **Normalización Telefónica WhatsApp**:

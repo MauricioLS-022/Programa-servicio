@@ -1,4 +1,4 @@
-# 🍷 Sistema de Gestión y Reportes de Casas de Paz — Vino Nuevo
+# Sistema de Gestión y Reportes de Casas de Paz — Vino Nuevo
 
 > **Proyecto de Servicio Comunitario**  
 > **Institución:** Universidad Nacional Experimental de Guayana (**UNEG**)  
@@ -6,11 +6,11 @@
 
 ---
 
-## 📌 Descripción del Proyecto
+## Descripción del Proyecto
 
 Este sistema web ha sido desarrollado en el marco del **Servicio Comunitario de la UNEG** con el objetivo de modernizar, centralizar y optimizar el proceso de recolección y análisis de reportes de las **Casas de Paz (CDP)** de la iglesia **Vino Nuevo**.
 
-### 🎯 Problemática que Soluciona
+### Problemática que Soluciona
 
 * **Situación previa:** Anteriormente, los reportes semanales de las Casas de Paz se realizaban y consolidaban de forma manual en hojas de cálculo de Excel. Los encargados debían transcribir reporte por reporte de manera individual, lo cual resultaba en un proceso lento, propenso a errores humanos, demoras en el reporte general y riesgo de inconsistencia o pérdida de datos.
 * **Solución desarrollada:** Se diseñó e implementó una plataforma web ágil e intuitiva donde:
@@ -19,21 +19,21 @@ Este sistema web ha sido desarrollado en el marco del **Servicio Comunitario de 
 
 ---
 
-## ✨ Características Principales
+## Características Principales
 
-- 📱 **Diseño 100% Responsivo:** Interfaz adaptada tanto para teléfonos móviles (líderes en campo) como para computadoras (panel administrativo).
-- 📊 **Panel de Control (Dashboard):** Métricas clave automáticas (total de asistentes, niños, nuevos convertidos, ofrendas, tendencias semanales y cumplimiento de reportes).
-- 👥 **Control de Acceso Basado en Roles:**
+- **Diseño 100% Responsivo:** Interfaz adaptada tanto para teléfonos móviles (líderes en campo) como para computadoras (panel administrativo).
+- **Panel de Control (Dashboard):** Métricas clave automáticas (total de asistentes, niños, nuevos convertidos, ofrendas, tendencias semanales y cumplimiento de reportes).
+- **Control de Acceso Basado en Roles:**
   - **Administrador:** Control total de métricas, directorio de usuarios, líderes, redes y Casas de Paz.
   - **Supervisor de Red:** Supervisión y seguimiento de las CDP y líderes adscritos a su red específica.
   - **Líder de CDP:** Formulario de envío y consulta de sus reportes.
-- 🗂️ **Gestión de Directorio:** Módulos CRUD para usuarios, líderes, redes y Casas de Paz con filtros de búsqueda y paginación.
-- ⚡ **Resiliencia con Circuit Breaker:** El sistema detecta automáticamente el estado de la base de datos MySQL e incluye un mecanismo de contingencia para evitar bloqueos.
-- 🎨 **Design System Coherente:** Estética visual personalizada y unificada acorde a la identidad institucional de la iglesia Vino Nuevo.
+- **Gestión de Directorio:** Módulos CRUD para usuarios, líderes, redes y Casas de Paz con filtros de búsqueda y paginación.
+- **Resiliencia con Circuit Breaker:** El sistema detecta automáticamente el estado de la base de datos MySQL e incluye un mecanismo de contingencia para evitar bloqueos.
+- **Design System Coherente:** Estética visual personalizada y unificada acorde a la identidad institucional de la iglesia Vino Nuevo.
 
 ---
 
-## 🛠️ Stack Tecnológico
+## Stack Tecnológico
 
 - **Backend:** [Python 3.10+](https://www.python.org/) + [Flask](https://flask.palletsprojects.com/)
 - **Base de Datos:** [MySQL](https://www.mysql.com/) / MariaDB (conectado mediante `PyMySQL`)
@@ -43,7 +43,7 @@ Este sistema web ha sido desarrollado en el marco del **Servicio Comunitario de 
 
 ---
 
-## 📋 Requisitos del Sistema
+## Requisitos del Sistema
 
 Antes de ejecutar el proyecto, asegúrate de contar con:
 
@@ -54,7 +54,7 @@ Antes de ejecutar el proyecto, asegúrate de contar con:
 
 ---
 
-## 🚀 Guía de Instalación y Ejecución
+## Guía de Instalación y Ejecución
 
 Sigue estos pasos para poner en marcha el proyecto en tu entorno local:
 
@@ -130,7 +130,7 @@ http://localhost:5000
 
 ---
 
-## 📁 Estructura del Proyecto
+## Estructura del Proyecto
 
 ```text
 ├── app.py                  # Punto de entrada principal e inicialización de Flask
@@ -162,7 +162,7 @@ http://localhost:5000
 
 ---
 
-## ☁️ Despliegue en Railway
+## Despliegue en Railway
 
 Railway detecta el proyecto como Python (Railpack) e instala `requirements.txt`. El arranque se define en `Procfile`:
 
@@ -202,16 +202,7 @@ En **Deployments → View Logs** debe aparecer Gunicorn escuchando en `0.0.0.0:$
 
 ---
 
-## 💡 Aspectos Importantes a Considerar
-
-1. **Variables de Entorno:** Nunca subas el archivo `.env` real al repositorio de control de versiones para proteger las contraseñas y claves secretas.
-2. **Circuit Breaker:** Si MySQL no está disponible temporalmente, la aplicación no colapsa; maneja los reintentos controlados para mantener la experiencia de usuario fluida.
-3. **Cache Busting:** Los recursos estáticos cuentan con versionado automático para asegurar que los navegadores carguen siempre los cambios más recientes en estilos y scripts.
-4. **Mantenimiento y Escalabilidad:** La arquitectura desacoplada en *Blueprints* y *Services* permite extender fácilmente nuevas funcionalidades (ej. exportación en PDF/Excel, reportes históricos avanzados o notificaciones).
-
----
-
-## 🎓 Créditos y Reconocimientos
+## Créditos y Reconocimientos
 
 * **Proyecto:** Servicio Comunitario UNEG.
 * **Universidad:** Universidad Nacional Experimental de Guayana (UNEG).
