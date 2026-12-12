@@ -202,6 +202,15 @@ En **Deployments → View Logs** debe aparecer Gunicorn escuchando en `0.0.0.0:$
 
 ---
 
+## Aspectos Importantes a Considerar
+
+1. **Variables de Entorno:** Nunca subas el archivo `.env` real al repositorio de control de versiones para proteger las contraseñas y claves secretas.
+2. **Circuit Breaker:** Si MySQL no está disponible temporalmente, la aplicación no colapsa; maneja los reintentos controlados para mantener la experiencia de usuario fluida.
+3. **Cache Busting:** Los recursos estáticos cuentan con versionado automático para asegurar que los navegadores carguen siempre los cambios más recientes en estilos y scripts.
+4. **Mantenimiento y Escalabilidad:** La arquitectura desacoplada en *Blueprints* y *Services* permite extender fácilmente nuevas funcionalidades (ej. exportación en PDF/Excel, reportes históricos avanzados o notificaciones).
+
+---
+
 ## Créditos y Reconocimientos
 
 * **Proyecto:** Servicio Comunitario UNEG.
