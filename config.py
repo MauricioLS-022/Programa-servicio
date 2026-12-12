@@ -1,24 +1,30 @@
 import os
 from datetime import timedelta
+from urllib.parse import quote_plus
+
 from dotenv import load_dotenv
 
+from db_config import load_db_settings
+
 load_dotenv()
+
+_DB = load_db_settings()
 
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
     
-    # Database
-    DB_HOST = os.getenv('DB_HOST', 'localhost')
-    DB_PORT = int(os.getenv('DB_PORT', '3306'))
-    DB_USER = os.getenv('DB_USER', 'root')
-    DB_PASSWORD = os.getenv('DB_PASSWORD', '')
-    DB_NAME = os.getenv('DB_NAME', 'serv_comunitario')
-    DB_TIMEOUT = float(os.getenv('DB_TIMEOUT', '5.0'))
-    DB_SSL = os.getenv('DB_SSL', 'true').lower() in ('true', '1', 't', 'required')
+    # Database (soporta DATABASE_URL/MYSQL_URL o variables DB_* individuales)
+    DB_HOST = _DB['host']
+    DB_PORT = _DB['port']
+    DB_USER = _DB['user']
+    DB_PASSWORD = _DB['password']
+    DB_NAME = _DB['name']
+    DB_TIMEOUT = _DB['timeout']
+    DB_SSL = _DB['ssl']
     
     # App
     HOST = os.getenv('APP_HOST', '0.0.0.0')
-    PORT = int(os.getenv('APP_PORT', '5000'))
+    PORT = int(os.getenv('PORT') or os.getenv('APP_PORT', '5000'))
     APP_HOST = HOST
     APP_PORT = PORT
     DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
@@ -38,8 +44,15 @@ class Config:
     
     @property
     def SQLALCHEMY_DATABASE_URI(self):
-        ssl_param = "?ssl-mode=REQUIRED" if self.DB_SSL and self.DB_HOST not in ('localhost', '127.0.0.1') else ""
-        return f"mysql+pymysql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}{ssl_param}"
+        raw_url = (os.getenv('DATABASE_URL') or os.getenv('MYSQL_URL') or '').strip()
+        if raw_url:
+            if raw_url.startswith('mysql://'):
+                return 'mysql+pymysql://' + raw_url[len('mysql://'):]
+            return raw_url
+        return (
+            f"mysql+pymysql://{quote_plus(str(self.DB_USER))}:{quote_plus(str(self.DB_PASSWORD))}"
+            f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+        )
 
 
 INSECURE_SECRET_KEYS = {

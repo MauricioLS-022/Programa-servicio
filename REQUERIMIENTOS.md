@@ -40,6 +40,7 @@ Aplicación web de gestión y reportes para un servicio comunitario (ministerio 
 | 25 | **Búsqueda Client-Side en Tiempo Real** | ⚠️ Parcial | **Completado en la vista de Estructura** (`static/scripts/estructura.js`): Búsqueda instantánea en vivo por código, líder, anfitrión y zona en `#casasSearchInput` sin recarga. <br>**Falta:** Extender el filtrado instantáneo en vivo (live search client-side) a las tablas de Usuarios y Líderes. |
 | 26 | **Integración de Contacto por WhatsApp** | ⚠️ Parcial | Enlaces `wa.me` generados con compatibilidad en detalles de CDP, directorio de líderes y tarjetas de estructura. <br>**Falta:** Normalización estricta de códigos telefónicos internacionales (E.164) en todos los formularios de edición restantes. |
 | 27 | **Exportación a PDF y Excel** | 🔄 En Progreso | Implementada exportación a `.xlsx` de reportes, usuarios y líderes respetando filtros, con tablas formateadas, filtros de columna y encabezados congelados (`utils/excel_export.py`). También existe exportación imprimible de la **Ficha Técnica de Casa de Paz** (`detalles_cdp.html`, `detalles_cdp.js`). <br>**Falta:** Implementar endpoints PDF para reportes consolidados y exportación de CDPs a Excel. |
+| 28 | **Preparación para Despliegue en Railway** | ✅ Implementado | `Procfile` con Gunicorn en `$PORT`, `.python-version` (3.12), soporte de `DATABASE_URL`/`MYSQL_URL` con parser propio (`db_config.py`), SSL automático para hosts de Railway, `ProxyFix` para IP/esquema reales detrás del proxy, fallback a `production` cuando `RAILWAY_ENVIRONMENT` está presente, `schema.sql` con las 5 tablas y scripts seguros de inicialización/admin (`scripts/init_db.py`, `scripts/create_admin.py`). |
 
 ---
 
@@ -70,7 +71,7 @@ Aplicación web de gestión y reportes para un servicio comunitario (ministerio 
 
 ## 3. Estado de la Base de Datos (`serv_comunitario`)
 
-El esquema relacional activo y verificado en MySQL:
+El esquema relacional activo y verificado en MySQL. El mismo esquema está disponible en `schema.sql` (compatible con MySQL 8.4 de Railway) para inicializar una base limpia:
 
 ```sql
 -- Tabla: usuario
@@ -223,4 +224,5 @@ graph TD
 - [ ] **Normalización Telefónica WhatsApp**:
   - Validar y formatear prefijo de país internacional (E.164) en todos los formularios para enlaces directos `wa.me`.
 - [ ] **Despliegue y Verificación en Servidor de Producción**:
-  - Verificación final de arranque con `ProductionConfig` y ejecución en servidor de despliegue.
+  - [x] Preparación para Railway completada: `Procfile`, `.python-version`, `DATABASE_URL`/`MYSQL_URL`, SSL automático, `ProxyFix`, `schema.sql` y scripts de inicialización/admin.
+  - [ ] Despliegue efectivo en Railway, creación de la base `railway`, carga del esquema y verificación de arranque con `ProductionConfig`.

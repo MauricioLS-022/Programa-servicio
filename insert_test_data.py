@@ -6,6 +6,8 @@ import pymysql
 from werkzeug.security import generate_password_hash
 from dotenv import load_dotenv
 
+from db_config import build_pymysql_kwargs, load_db_settings
+
 load_dotenv()
 
 # Asegurar codificación utf-8 en consola si está disponible
@@ -15,28 +17,29 @@ if hasattr(sys.stdout, 'reconfigure'):
     except Exception:
         pass
 
-# Configuración de base de datos (con soporte a variables de entorno)
-DB_HOST = os.getenv('DB_HOST', 'localhost')
-DB_PORT = int(os.getenv('DB_PORT', '3306'))
-DB_USER = os.getenv('DB_USER', 'root')
-DB_PASSWORD = os.getenv('DB_PASSWORD', '')
-DB_NAME = os.getenv('DB_NAME', 'serv_comunitario')
-DB_SSL = os.getenv('DB_SSL', 'true').lower() in ('true', '1', 't', 'required')
+# Configuración de base de datos (soporta DATABASE_URL/MYSQL_URL o variables DB_*)
+DB_SETTINGS = load_db_settings()
+
 
 def get_connection():
-    ssl_kwargs = {'ssl': {'ssl_mode': 'REQUIRED'}} if (DB_SSL and DB_HOST not in ('localhost', '127.0.0.1')) else {}
     return pymysql.connect(
-        host=DB_HOST,
-        port=DB_PORT,
-        user=DB_USER,
-        password=DB_PASSWORD,
-        database=DB_NAME,
-        charset='utf8mb4',
         cursorclass=pymysql.cursors.DictCursor,
-        **ssl_kwargs
+        **build_pymysql_kwargs(DB_SETTINGS)
     )
 
+
+def abortar_si_es_produccion():
+    """Evita sembrar cuentas demo débiles en un entorno productivo."""
+    flask_env = (os.getenv('FLASK_ENV') or '').strip().lower()
+    allow_demo = (os.getenv('ALLOW_DEMO_DATA') or '').strip().lower() in ('true', '1', 'yes')
+    if flask_env in ('production', 'prod') and not allow_demo:
+        print("[ERROR] Este script inserta cuentas demo (admin/admin) y no debe ejecutarse en producción.")
+        print("        Si realmente lo necesitas, define ALLOW_DEMO_DATA=true.")
+        sys.exit(1)
+
+
 def poblar_datos():
+    abortar_si_es_produccion()
     conn = get_connection()
     cur = conn.cursor()
     print("[*] Iniciando insercion de datos de prueba...")

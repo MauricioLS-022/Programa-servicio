@@ -5,6 +5,7 @@ Inicializa la app y registra los Blueprints.
 import os
 from flask import Flask, render_template, request, url_for
 from dotenv import load_dotenv
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import config
 from extensions import csrf, limiter
@@ -18,8 +19,29 @@ from database import get_db_connection, close_db_connection
 
 load_dotenv()
 
-env = os.getenv('FLASK_ENV', 'development')
+_ENV_ALIASES = {'prod': 'production', 'dev': 'development', 'test': 'testing'}
+
+
+def _resolve_env_name():
+    """
+    Determina el entorno de ejecución.
+    Si FLASK_ENV no está definido pero la app corre en Railway, se asume
+    producción para evitar desplegar accidentalmente con DEBUG=True y el
+    bypass de reCAPTCHA del modo desarrollo.
+    """
+    raw = (os.getenv('FLASK_ENV') or '').strip().lower()
+    if not raw:
+        raw = 'production' if os.getenv('RAILWAY_ENVIRONMENT') else 'development'
+    return _ENV_ALIASES.get(raw, raw)
+
+
+env = _resolve_env_name()
+if env not in config:
+    env = 'production' if os.getenv('RAILWAY_ENVIRONMENT') else 'development'
+
 app = Flask(__name__)
+# Railway termina TLS en su proxy: recupera IP real, esquema y host.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.config.from_object(config[env])
 config[env].init_app(app)
 app.secret_key = app.config['SECRET_KEY']

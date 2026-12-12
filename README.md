@@ -36,7 +36,7 @@ Este sistema web ha sido desarrollado en el marco del **Servicio Comunitario de 
 ## 🛠️ Stack Tecnológico
 
 - **Backend:** [Python 3.10+](https://www.python.org/) + [Flask](https://flask.palletsprojects.com/)
-- **Base de Datos:** [MySQL](https://www.mysql.com/) / MariaDB (conectado mediante `PyMySQL` / `mysqlclient`)
+- **Base de Datos:** [MySQL](https://www.mysql.com/) / MariaDB (conectado mediante `PyMySQL`)
 - **Frontend / Plantillas:** HTML5 semántico, CSS3 moderno, Jinja2, Google Fonts (Manrope, Noto Serif) y Material Symbols Outlined.
 - **Entorno y Seguridad:** `python-dotenv` para variables de entorno, sesiones seguras y control de accesos.
 - **Servidor de Producción:** Compatible con Gunicorn.
@@ -136,7 +136,11 @@ http://localhost:5000
 ├── app.py                  # Punto de entrada principal e inicialización de Flask
 ├── config.py               # Configuraciones por entorno (desarrollo / producción)
 ├── database.py             # Gestión de conexión MySQL y Circuit Breaker
+├── db_config.py            # Parser de DATABASE_URL/MYSQL_URL y reglas de SSL
 ├── db_queries.py           # Consultas SQL para dashboards, reportes y métricas
+├── schema.sql              # Esquema de las 5 tablas (MySQL 8.4 / Railway)
+├── Procfile                # Arranque con Gunicorn en producción
+├── .python-version         # Versión de Python para el build (3.12)
 ├── example.env             # Plantilla de variables de entorno
 ├── requirements.txt        # Dependencias del proyecto Python
 ├── routes/                 # Controladores y Blueprints modulares
@@ -145,6 +149,9 @@ http://localhost:5000
 │   ├── cdp_routes.py       # Rutas para el reporte y gestión de Casas de Paz
 │   ├── supervisor_routes.py# Rutas del panel de supervisores
 │   └── api_routes.py       # Endpoints auxiliares
+├── scripts/                # Utilidades de mantenimiento e inicialización
+│   ├── init_db.py          # Aplica schema.sql contra la BD configurada
+│   └── create_admin.py     # Crea/actualiza un administrador seguro
 ├── services/               # Lógica de negocio desacoplada
 ├── static/                 # Recursos estáticos (CSS, scripts JS, iconos, logos)
 │   ├── styles/             # Hojas de estilo y design system
@@ -152,6 +159,46 @@ http://localhost:5000
 ├── templates/              # Vistas y plantillas Jinja2
 └── utils/                  # Decoradores, helpers y filtros de contexto
 ```
+
+---
+
+## ☁️ Despliegue en Railway
+
+Railway detecta el proyecto como Python (Railpack) e instala `requirements.txt`. El arranque se define en `Procfile`:
+
+```text
+web: gunicorn app:app --bind 0.0.0.0:${PORT:-8000} --worker-class gthread --workers 1 --threads 8 --timeout 120 --access-logfile - --error-logfile -
+```
+
+> El entrypoint es `app:app` (archivo `app.py` + instancia `app`). Si por alguna razón Railpack no toma el `Procfile`, pega el mismo comando en **Settings → Deploy → Custom Start Command**.
+
+### 1. Variables de entorno del servicio Flask
+
+| Variable | Valor |
+|---|---|
+| `FLASK_ENV` | `production` |
+| `SECRET_KEY` | Cadena aleatoria de 32+ caracteres (`python -c "import secrets; print(secrets.token_hex(32))"`) |
+| `DATABASE_URL` | `${{MySQL.MYSQL_URL}}` (referencia al servicio MySQL) |
+| `RECAPTCHA_SITE_KEY` | Clave v3 de Google reCAPTCHA |
+| `RECAPTCHA_SECRET_KEY` | Secreto v3 de Google reCAPTCHA |
+
+Con `DATABASE_URL` no hace falta definir `DB_HOST`, `DB_USER`, etc.: la app los deriva automáticamente. Para hosts de Railway (`*.railway.internal`, `*.rlwy.net` y `*.railway.app`) el SSL se fuerza a `false`; `DB_SSL` solo aplica a hosts externos como Aiven.
+
+### 2. Base de datos
+
+- **Base limpia:** ejecuta `schema.sql` en la base `railway` (Workbench/DBeaver o `python scripts/init_db.py` con `DATABASE_URL` apuntando a `MYSQL_PUBLIC_URL`). Luego crea el admin:
+  ```bash
+  python scripts/create_admin.py --username admin --nombre Mauricio --apellido Leal
+  ```
+- **Migración desde Aiven:** exporta un dump de la base existente e impórtalo en Railway.
+
+### 3. Dominio y reCAPTCHA
+
+Genera el dominio público en **Settings → Networking → Generate Domain** y añádelo en la consola de Google reCAPTCHA. El código exige una clave **v3** (`action=login`, score ≥ 0.7).
+
+### 4. Verificación
+
+En **Deployments → View Logs** debe aparecer Gunicorn escuchando en `0.0.0.0:$PORT`. Luego abre el dominio HTTPS e inicia sesión con el administrador creado.
 
 ---
 
